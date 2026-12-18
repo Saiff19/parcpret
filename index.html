@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102d24">
+  <title>ParcPrêt — Gestion du matériel</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="modele.js"></script>
+  <script defer src="interface.js"></script>
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+  <header class="top"><div class="top-inner">
+    <a href="#accueil" class="brand" aria-label="ParcPrêt, accueil"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Parc<span>Prêt</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="#accueil"><span data-icon="dashboard"></span>Vue d’ensemble</a>
+      <a href="#catalogue"><span data-icon="box"></span>Catalogue</a>
+      <a href="#prets"><span data-icon="arrows"></span>Prêts</a>
+    </nav>
+    <span class="workspace"><span class="avatar"><span data-icon="user"></span></span>Gestionnaire</span>
+  </div></header>
+  <main id="contenu" tabindex="-1"></main>
+  <footer><span>ParcPrêt <b>·</b> Gestion de parc informatique</span><button id="reset" class="text-button"><span data-icon="reset"></span>Réinitialiser la démo</button></footer>
+  <dialog id="dialogue" aria-labelledby="titre-dialogue"><div id="dialog-content"></div></dialog>
+  <p id="message" role="status" aria-live="polite"></p>
+  <noscript>Activez JavaScript pour gérer les prêts de matériel.</noscript>
+</body>
+</html>
