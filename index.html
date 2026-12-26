@@ -3,27 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102d24">
-  <title>ParcPrêt — Gestion du matériel</title>
+  <meta name="theme-color" content="#11223f">
+  <title>ParcPrêt</title>
+  <link rel="icon" href="assets/logo.svg">
   <link rel="stylesheet" href="style.css">
+  <script defer src="produits.js"></script>
   <script defer src="modele.js"></script>
   <script defer src="interface.js"></script>
 </head>
 <body>
-  <a class="skip" href="#contenu">Aller au contenu</a>
-  <header class="top"><div class="top-inner">
-    <a href="#accueil" class="brand" aria-label="ParcPrêt, accueil"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Parc<span>Prêt</span></a>
-    <nav aria-label="Navigation principale">
-      <a href="#accueil"><span data-icon="dashboard"></span>Vue d’ensemble</a>
-      <a href="#catalogue"><span data-icon="box"></span>Catalogue</a>
-      <a href="#prets"><span data-icon="arrows"></span>Prêts</a>
-    </nav>
-    <span class="workspace"><span class="avatar"><span data-icon="user"></span></span>Gestionnaire</span>
-  </div></header>
-  <main id="contenu" tabindex="-1"></main>
-  <footer><span>ParcPrêt <b>·</b> Gestion de parc informatique</span><button id="reset" class="text-button"><span data-icon="reset"></span>Réinitialiser la démo</button></footer>
-  <dialog id="dialogue" aria-labelledby="titre-dialogue"><div id="dialog-content"></div></dialog>
-  <p id="message" role="status" aria-live="polite"></p>
-  <noscript>Activez JavaScript pour gérer les prêts de matériel.</noscript>
-</body>
-</html>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<aside class="side" id="side">
+ <a class="brand" href="#accueil"><img width="34" height="36" src="assets/logo.svg" alt="">ParcPrêt</a>
+ <nav aria-label="Navigation principale">
+  <span class="legend">Espace de travail</span>
+  <a href="#accueil"><span data-icon="dashboard"></span>Tableau de bord</a>
+  <a href="#catalogue"><span data-icon="box"></span>Catalogue</a>
+  <a href="#prets"><span data-icon="arrows"></span>Prêts<span class="count"></span></a>
+  <a href="#maintenance"><span data-icon="tool"></span>Maintenance<span class="count"></span></a>
+  <a href="#employes"><span data-icon="users"></span>Emprunteurs</a>
+ </nav>
+ <div class="bottom">
+  <button data-action="aide"><span data-icon="help"></span>Guide d’utilisation</button>
+  <button id="reset"><span data-icon="reset"></span>Réinitialiser la démo</button>
+ </div>
+ <div class="profile"><span>SI</span><div>Service informatique<small>Gestionnaire</small></div></div>
+</aside>
+<button class="shade" aria-label="Fermer le menu" data-action="menu"></button>
+<div class="central">
+ <header>
+  <button class="mobile" aria-label="Menu" aria-expanded="false" aria-controls="side" data-action="menu"><span data-icon="menu"></span></button>
+  <button class="finder" data-action="cherche"><span data-icon="search"></span>Rechercher un matériel… <kbd>Ctrl K</kbd></button>
+  <div class="today"><span data-icon="calendar"></span><time></time></div>
+  <button type="button" aria-label="Échéances à surveiller" class="bell" data-action="alertes"><span data-icon="bell"></span></button>
+ </header>
+ <main id="contenu" tabindex="-1"></main>
+</div>
+<dialog id="dialogue" aria-labelledby="titre-dialogue"><div id="dialog-content"></div></dialog>
+<p id="message" role="status" aria-live="polite"></p>
+<noscript>Activez JavaScript pour gérer les prêts de matériel.</noscript>
+</body></html>

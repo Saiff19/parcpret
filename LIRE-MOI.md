@@ -1,43 +1,37 @@
 # ParcPrêt
 
-ParcPrêt est un prototype de gestion de prêts pour un service informatique. Le jeu de démonstration comprend douze matériels, cinq employés fictifs et quatre prêts en cours. Le vidéoprojecteur Atlas (VP-001) est disponible au départ.
+Ce prototype permet au service informatique d’enregistrer les prêts de matériel, de suivre les échéances et de bloquer un appareil en panne. Les douze modèles existent. Les emprunteurs, les étiquettes et les prêts sont fictifs.
 
-## Ouvrir ou héberger le site
+## Lancer la démonstration
 
-Décompressez l’archive et ouvrez `index.html` dans Chrome, Edge ou Firefox. Conservez les deux fichiers JavaScript, la feuille de style et le dossier `assets` à côté de la page. Pour héberger le site, copiez ces mêmes éléments dans un répertoire de votre serveur web. Ouvrez ensuite ce répertoire depuis son adresse HTTPS.
+Ouvrez [index.html](index.html) dans un navigateur récent qui autorise le stockage local, après extraction complète du dossier. Le site fonctionne sans installation, sans compte et sans serveur. Les liens vers les fiches constructeur nécessitent une connexion Internet.
 
-Le site enregistre ses données dans le stockage local du navigateur. Pour retrouver vos prêts, utilisez le même navigateur et la même adresse. Chaque poste conserve son propre jeu de données. Un déploiement partagé en entreprise nécessiterait une API, une base commune et une gestion des accès.
+Le bouton « Réinitialiser la démo » remplace, après confirmation, les données locales de ParcPrêt par les exemples initiaux. Les échéances sont calculées par rapport au jour de cette réinitialisation. La vidéo montre les dates du tournage.
 
-## Démonstration à deux
+1. Repérez le retard dans les quatre prêts en cours.
+2. Dans le catalogue, recherchez VP-001 puis ouvrez la fiche de l’Epson EB-FH06.
+3. Prêtez-le à Nora Diallo pour sept jours. Il disparaît de la liste des appareils disponibles.
+4. Dans les prêts en cours, choisissez « Restituer », puis « Panne signalée ». Indiquez « L’image clignote après cinq minutes. »
+5. Confirmez le retour et ouvrez Maintenance. Actualisez la page pour montrer que la panne est encore enregistrée.
+6. Simulez la vérification technique, confirmez la remise en service et consultez l’historique. Le matériel est à nouveau disponible.
 
-1. **La demande.** Affichez la vue d’ensemble et demandez au public « Une réunion commence dans dix minutes. Comment savoir si le vidéoprojecteur est libre ? » Montrez le statut de VP-001.
-2. **Le prêt.** Cliquez sur **Prêter ce matériel**. Sélectionnez Nora Diallo, choisissez le retour prévu et validez. Dans **Suivi des prêts**, retrouvez son nom et la date.
-3. **La règle métier.** Une seconde équipe demande VP-001. Ouvrez **Nouveau prêt** et montrez que la liste propose uniquement les matériels disponibles. Fermez le formulaire et recherchez « Atlas » dans **Catalogue**. Son statut indique **En prêt** et **Voir le prêt** permet de retrouver Nora.
-4. **La fiche.** Dans le catalogue, cliquez sur **Fiche** ou sur le nom de l’appareil. Montrez l’emprunteur actuel, l’échéance et la chronologie des prêts et retours.
-5. **La panne.** Depuis cette fiche, cliquez sur **Enregistrer le retour**. Choisissez **Panne signalée**, saisissez « L’image clignote après quelques minutes » et confirmez. Le prêt est clôturé. Le catalogue indique **En maintenance** et l’appareil disparaît de la liste des matériels disponibles pour un nouveau prêt. L’accueil signale les appareils en maintenance.
-6. **La remise en service.** Ouvrez la fiche de l’Atlas depuis le catalogue, cliquez sur **Remettre en service** et confirmez que l’appareil a été vérifié. Il redevient disponible. Le signalement de panne et la remise en service restent visibles dans l’historique.
+## Organisation
 
-Pour un retour ordinaire, conservez **Bon état**. Le matériel redevient disponible dès la confirmation. Une panne exige une description. Les anciens retours déjà enregistrés affichent **État non renseigné**.
+- index.html définit la navigation et la boîte de dialogue.
+- style.css adapte la mise en page à la taille de l’écran.
+- produits.js contient les caractéristiques, les sources et les noms de fichiers des visuels.
+- interface.js gère les événements, les formulaires et le DOM.
+- modele.js définit les classes Materiel, Employe, Pret et Parc. Les règles de prêt et le stockage y sont centralisés.
+- assets contient les visuels, le logo, la police Inter et sa licence.
 
-Avant une répétition, **Réinitialiser la démo** restaure le jeu de départ après confirmation. Les dates des exemples sont calculées à partir du jour de la réinitialisation.
+## Limites de la démonstration
 
-## Retrouver les concepts du cours
+Les données sont conservées avec localStorage sous la clé parcpret.v1. Elles restent propres à ce navigateur, à son profil et à l’origine du site. Une copie locale et GitHub Pages ont des données distinctes. Le stockage d’une page ouverte sur disque dépend du navigateur. Effacer les données du navigateur peut supprimer l’historique.
 
-| Fichier | Rôle |
-| --- | --- |
-| `index.html` | Contient la navigation, la zone de contenu et la boîte de dialogue. |
-| `style.css` | Définit les couleurs, la mise en page et l’adaptation aux petits écrans. |
-| `modele.js` | Décrit les classes, les règles de gestion et la sauvegarde. |
-| `interface.js` | Écoute les événements du DOM, construit les écrans et appelle le modèle. |
+Cette version ne propose ni comptes ni synchronisation entre les postes. Utilisez des données fictives. Pour une exploitation partagée, il faudrait un serveur, des contrôles d’accès et une base de données commune qui garantisse l’unicité du prêt actif.
 
-**Materiel** décrit un exemplaire physique identifié par sa référence et conserve les signalements de panne et leurs dates de résolution. **Employe** représente un emprunteur. **Pret** conserve les références d’un matériel et d’un employé, la date de départ, l’échéance, la date et l’état au retour. Un employé peut avoir plusieurs prêts. Un matériel peut être prêté plusieurs fois au fil du temps, avec au maximum un prêt actif à la fois. **Parc** vérifie cette règle dans sa méthode `preter()`, qui bloque également les appareils en maintenance. La méthode `restituer()` date le retour et enregistre la panne éventuelle. La méthode `remettreEnService()` clôture la maintenance. La disponibilité se déduit des prêts actifs et des pannes en cours.
+## Références fonctionnelles
 
-Les nouvelles informations sont ajoutées automatiquement à la lecture des données de la première version. Pour les conserver après une mise à jour, remplacez les fichiers du site et ouvrez-le à la même adresse dans le même navigateur.
+La navigation entre liste et fiche s’inspire de [GLPI](https://help.glpi-project.org/documentation/readme-1-1/view), la référence individuelle de [Snipe-IT](https://snipe-it.readme.io/docs/overview) et l’indisponibilité pour réparation de [Cheqroom](https://knowledge.cheqroom.com/helpcenter/how-do-i-perform-maintenance-and-repair-in-cheqroom). Le code de cette démonstration est indépendant de ces outils.
 
-## Visuel
-
-Le bandeau `assets/projecteur.png` est une illustration du modèle fictif Atlas réalisée avec l’outil intégré de génération d’images.
-
-Consigne de génération originale :
-
-> Wide landscape product-mockup asset for ParcPrêt inventory management dashboard, hero banner background, 3:2 canvas to be cropped to a wide horizontal middle strip. A compact silver video projector as hero product on a textured near-black deep pine green surface, projector at RIGHT TWO THIRDS of frame, showing prominent black glass lens facing left front, a tasteful lime reflection in the lens, fine slotted ribs on aluminum and precise matte surfaces, studio softbox lighting and shadows, stylish contemporary technology magazine photography, camera angle elevated three quarters. The projector fits entirely within middle 55 percent of canvas height with plenty of surrounding dark space. Left 45% of image is quiet nearly uniform dark green for interface text overlay. No text, labels or logos, no humans. Sharp premium tactile close-up.
+Les crédits des images figurent dans [SOURCES.md](SOURCES.md).

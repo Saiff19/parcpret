@@ -17,6 +17,13 @@ const chemins = {
   search:'<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>',
   close:'<path d="m6 6 12 12m0-12L6 18"/>', list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1"/>'
 };
+Object.assign(chemins,{
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 1-2 3m0 3h.1"/>',
+  menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+  tool:'<path d="M14 6l4 4 3-3q1 8-7 7l-8 8-4-4 8-8q-1-8 7-7z"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m2 3q4 1 4 7"/>',
+  bell:'<path d="M5 11a7 7 0 0 1 14 0q0 4 2 6H3q2-2 2-6M10 20q2 3 4 0"/>'
+});
 function icone(cle) {
   return '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+chemins[cle]+'</svg>';
 }
@@ -40,7 +47,7 @@ function notifier(texte) {
 }
 function route() {
   const nom = location.hash.slice(1);
-  return ["catalogue","prets"].includes(nom) ? nom : "accueil";
+  return ["catalogue","prets","employes","maintenance"].includes(nom) ? nom : "accueil";
 }
 function entete(titre, description, action) {
   return `<div class="entete"><div><h1>${titre}</h1><p>${description}</p></div>${action}</div>`;
@@ -64,67 +71,88 @@ function statutMateriel(m) {
   return etiquette(...statuts[parc.statutMateriel(m.id)]);
 }
 function vignette(m) {
-  return `<span class="vignette ${m.categorie}">${icone(categories[m.categorie].icone)}</span>`;
+  const produit = produits[m.id];
+  return `<span class="photo">${produit?`<img src="assets/${produit.image}" alt="">`:icone(categories[m.categorie].icone)}</span>`;
 }
 function celluleMateriel(m) {
-  return `<div class="item">${vignette(m)}<div><button type="button" class="nom-materiel" data-action="fiche" data-id="${html(m.id)}">${html(m.nom)}</button><small class="ref">${html(m.id)}</small></div></div>`;
+  return `<button type="button" class="item" data-action="fiche" data-id="${html(m.id)}">${vignette(m)}<span>${html(m.nom)}<small>${html(m.id)}</small></span></button>`;
 }
-function ficheChiffre(valeur, titre, symbole, teinte, action, detail) {
-  return `<button class="chiffre" data-action="${action}"><span class="stat-icon ${teinte}">${icone(symbole)}</span><span class="valeur">${valeur}</span><span class="stat-label">${titre}</span><span class="detail">${detail}</span></button>`;
+function indicateur(n,texte,ico,cible,teinte) {
+  return `<button class="metric" data-action="${cible}"><span class="square ${teinte}">${icone(ico)}</span><span>${texte}<b>${n}</b></span></button>`;
 }
 function accueil() {
-  const actifs = parc.prets.filter(p => p.actif).sort((a,b)=>a.echeance.localeCompare(b.echeance));
-  const retards = actifs.filter(p=>p.enRetard).length;
-  const total = parc.materiels.length;
-  const maintenance = parc.materiels.filter(m => m.panneActive).length;
-  const disponibles = parc.materiels.filter(m => parc.statutMateriel(m.id) === "dispo").length;
-  const vedette = parc.materiels.find(m=>m.id==="VP-001");
-  const vedettePretee = parc.pretActif(vedette.id);
-  const lignes = actifs.slice(0,3).map(p => {
-    const m = parc.materiels.find(m => m.id === p.materielId);
-    const e = parc.employes.find(e => e.id === p.employeId);
-    return `<tr><td>${celluleMateriel(m)}</td><td>${html(e.nom)}</td><td>${dateLisible(p.echeance)}</td><td>${statutPret(p)}</td></tr>`;
+  const actifs = parc.prets.filter(p=>p.actif).sort((a,b)=>a.echeance.localeCompare(b.echeance));
+  const prets = actifs.slice(0,4).map(p=>{
+    const m = parc.materiels.find(m=>m.id===p.materielId);
+    const e = parc.employes.find(e=>e.id===p.employeId);
+    return `<tr><td>${celluleMateriel(m)}</td><td>${html(e.nom)}</td><td>${dateLisible(p.echeance).slice(0,-5)}</td><td><button data-action="detail" data-id="${html(p.id)}">${statutPret(p)}</button></td></tr>`;
   }).join("");
-  return entete("Vue d’ensemble", "Disponibilités du parc et suivi des prêts.", bouton("Nouveau prêt","preter")) +
-    `<section class="hero" aria-label="Matériel à la une"><div class="hero-photo"></div><div class="hero-copy"><div class="mono hero-kicker"><span></span>MATÉRIEL À LA UNE</div>
-    <h2>Vidéoprojecteur Atlas</h2><p><span class="hero-ref">VP-001</span><span class="divider"></span>${vedette.panneActive?"En maintenance":vedettePretee?"En prêt":"Disponible au prêt"}</p>
-    ${vedette.panneActive ? bouton("Voir la fiche","fiche","lime","arrow",vedette.id) : vedettePretee ? bouton("Consulter le prêt","voir-vedette","lime","arrow") : bouton("Prêter ce matériel","preter","lime","arrow",vedette.id)}</div></section>
-    <div class="chiffres">
-    ${ficheChiffre(total,"Matériels","box","gris","tous","dans le catalogue")}
-    ${ficheChiffre(disponibles,"Disponibles","check","vert","disponibles","prêts à être utilisés")}
-    ${ficheChiffre(actifs.length,"Prêts en cours","arrows","lavande","actifs","matériels empruntés")}
-    ${ficheChiffre(retards,"En retard","clock","peche","retards","échéance dépassée")}
-    </div>
-    ${maintenance ? `<div class="maintenance-banner"><div><strong>${maintenance} matériel${maintenance>1?"s":""} en maintenance</strong><p>Les appareils signalés en panne restent indisponibles jusqu’à leur remise en service.</p></div>${bouton("Voir le matériel","maintenance","secondaire","arrow")}</div>` : ""}
-    <div class="grille-bas"><section class="panel"><div class="panel-head"><h2>Prochains retours</h2><a href="#prets" data-action="actifs">Voir les prêts ${icone("arrow")}</a></div>
-    ${lignes ? `<div class="table-scroll"><table><thead><tr><th>Matériel</th><th>Emprunteur</th><th>Échéance</th><th>Statut</th></tr></thead><tbody>${lignes}</tbody></table></div>` : '<p class="vide">Aucun retour de prêt à suivre.</p>'}</section>
-    <section class="panel repartition"><div class="panel-head"><h2>Répartition du parc</h2></div>
-    ${Object.entries(categories).map(([cle,cat])=>{const n=parc.materiels.filter(m=>m.categorie===cle).length; return `<div class="bar-row"><div><span>${cat.nom}</span><b>${n}</b></div><div class="rail"><i class="${cle}" style="width:${100*n/total}%"></i></div></div>`;}).join("")}</section></div>`;
+  const libres=parc.materiels.filter(m=>parc.statutMateriel(m.id)==="dispo");
+  const total=parc.materiels.length;
+  let cumul=0;
+  const parts=Object.entries(categories).map(([id,c],i)=>{
+    const nombre=parc.materiels.filter(m=>m.categorie===id).length;
+    const couleur=["#2659d9","#85b4ff","#19a799","#9b85e9"][i];
+    const debut=cumul;
+    cumul+=100*nombre/(total||1);
+    return {arc:`${couleur} ${debut}% ${cumul}%`,texte:`<button data-action="categorie" data-id="${id}"><i style="background:${couleur}"></i>${c.nom}<strong>${nombre}</strong></button>`};
+  });
+  const pannes=parc.materiels.filter(m=>m.panneActive).length;
+  return entete("Tableau de bord","Vue d’ensemble du parc informatique",bouton("Nouveau prêt","preter"))+
+  `<div class="metrics">
+    ${indicateur(total,"Matériel inventorié","box","tous","bleu")}
+    ${indicateur(libres.length,"Disponibles","check","disponibles","vert")}
+    ${indicateur(actifs.length,"Prêts en cours","arrows","actifs","violet")}
+    ${indicateur(actifs.filter(p=>p.enRetard).length,"Retours en retard","clock","retards","rouge")}
+  </div>
+  ${pannes?`<a href="#maintenance" class="incident banner">${icone("tool")} Maintenance en cours (${pannes}) ${icone("arrow")}</a>`:""}
+  <div class="cols">
+    <section class="panel"><div class="heading"><h2>Retours à suivre</h2><button class="link" data-action="actifs">Tous les prêts ${icone("arrow")}</button></div>
+    ${prets?`<div class="table-scroll"><table><thead><tr><th>Matériel</th><th>Emprunteur</th><th>Échéance</th><th>Statut</th></tr></thead><tbody>${prets}</tbody></table></div>`:'<p class="vide">Aucun prêt en cours.</p>'}</section>
+    <section class="panel"><div class="heading"><h2>Répartition du parc</h2></div>
+    <div class="graph"><div class="ring" style="background:conic-gradient(${parts.map(p=>p.arc).join(",")})"><div>${total}<small>appareils</small></div></div>
+    <div class="parts">${parts.map(p=>p.texte).join("")}</div></div></section>
+  </div>
+  <div class="heading outside"><h2>Matériel disponible</h2><button class="link" data-action="disponibles">Voir le catalogue ${icone("arrow")}</button></div>
+  <div class="cards featured">${libres.slice(0,4).map(m=>`<button class="panel" data-action="fiche" data-id="${html(m.id)}">${vignette(m)}<strong>${html(m.nom)}</strong><small>${html(m.id)} · ${categories[m.categorie].nom}</small></button>`).join("")||"Aucun appareil disponible."}</div>`;
 }
+function maintenance() {
+  const lignes=parc.materiels.flatMap(m=>m.incidents.map(i=>({m,i}))).sort((a,b)=>Number(!!a.i.resolution)-Number(!!b.i.resolution)||b.i.signalement.localeCompare(a.i.signalement));
+  return entete("Maintenance","Suivi des pannes et des remises en service",bouton("Voir les prêts","actifs","secondaire","arrows"))+
+  `<section class="panel"><div class="heading"><h2>Interventions (${lignes.length})</h2></div>${lignes.length?`<div class="table-scroll"><table><thead><tr><th>Matériel</th><th>Signalement</th><th>Panne décrite</th><th>État</th><th></th></tr></thead><tbody>${lignes.map(({m,i})=>`<tr><td>${celluleMateriel(m)}</td><td>${dateLisible(i.date)}</td><td class="symptome">${html(i.description)}</td><td>${i.resolution?etiquette("Résolue","vert")+`<small>${dateLisible(i.resolution)}</small>`:etiquette("En maintenance","ambre")}</td><td class="actions">${i.resolution?bouton("Historique","fiche","leger","clock",m.id):bouton("Remettre en service","reparer","principal","check",m.id)}</td></tr>`).join("")}</tbody></table></div>`:'<p class="vide">Aucune panne signalée. Vous pouvez en déclarer une lors du retour d’un appareil.</p>'}</section>`;
+}
+function employes(){
+  return entete("Emprunteurs","Annuaire des collaborateurs et de leurs prêts en cours",bouton("Ajouter un emprunteur","employe","principal","user"))+
+  `<section class="panel"><div class="table-scroll"><table><thead><tr><th>Collaborateur</th><th>Service</th><th>Matériel en prêt</th></tr></thead><tbody>${parc.employes.map(e=>`<tr><td><strong>${html(e.nom)}</strong></td><td>${html(e.service)}</td><td>${parc.prets.filter(p=>p.actif&&p.employeId===e.id).map(p=>celluleMateriel(parc.materiels.find(m=>m.id===p.materielId))).join("")||"Aucun"}</td></tr>`).join("")}</tbody></table></div></section>`;
+}
+
 function normalise(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
 function optionsCategories() {
   return Object.entries(categories).map(([cle,cat])=>`<option value="${cle}">${cat.nom}</option>`).join("");
 }
+let vueListe=false;
 function listeCatalogue() {
-  const resultats = parc.materiels.filter(m => {
-    const statut = parc.statutMateriel(m.id);
-    return (!filtre.categorie || m.categorie === filtre.categorie) &&
-      (!filtre.statut || statut === filtre.statut) &&
-      normalise(m.nom+" "+m.id).includes(normalise(filtre.recherche.trim()));
-  });
-  const lignes = resultats.map(m => {
-    const p = parc.pretActif(m.id);
-    return `<tr><td>${celluleMateriel(m)}</td><td>${categories[m.categorie].nom}</td><td>${statutMateriel(m)}</td><td class="actions">${bouton("Fiche","fiche","leger","list",m.id)} ${m.panneActive ? "" : p?bouton("Voir le prêt","detail","leger","list",p.id):bouton("Prêter","preter","leger","arrow",m.id)}</td></tr>`;
-  }).join("");
-  return lignes ? `<div class="table-scroll"><table><thead><tr><th>Matériel</th><th>Catégorie</th><th>Disponibilité</th><th><span class="sr">Action</span></th></tr></thead><tbody>${lignes}</tbody></table></div>` : '<p class="vide">Aucun matériel ne correspond à ces critères.</p>';
+  const lignes=parc.materiels.filter(m=>(!filtre.categorie||filtre.categorie===m.categorie)&&(!filtre.statut||filtre.statut===parc.statutMateriel(m.id))&&normalise([m.nom,m.id,categories[m.categorie].nom,produits[m.id]?.detail].join(" ")).includes(normalise(filtre.recherche.trim())));
+  const pluriel=lignes.length>1?"s":"";
+  const actions=m=>{
+    const p=parc.pretActif(m.id);
+    return p?bouton("Voir le prêt","detail","leger","arrows",p.id):m.panneActive?bouton("Intervenir","reparer","leger","tool",m.id):bouton("Prêter","preter","leger","arrow",m.id);
+  };
+  return `<div class="heading outside"><strong>${lignes.length} résultat${pluriel}</strong>
+    <div class="toggle"><button aria-label="Grille" data-action="grille" aria-pressed="${!vueListe}">${icone("dashboard")}</button><button aria-label="Liste" data-action="liste" aria-pressed="${vueListe}">${icone("list")}</button></div></div>`+
+  (!lignes.length?`<div class="panel vide">Aucun matériel ne correspond à votre recherche. <button class="link" data-action="tous">Effacer les filtres</button></div>`:
+  vueListe?`<div class="table-scroll panel"><table><thead><tr><th>Matériel</th><th>Catégorie</th><th>Disponibilité</th><th></th></tr></thead><tbody>${lignes.map(m=>`<tr><td>${celluleMateriel(m)}</td><td>${categories[m.categorie].nom}</td><td>${statutMateriel(m)}</td><td class="actions">${actions(m)}</td></tr>`).join("")}</tbody></table></div>`:
+  `<div class="cards">${lignes.map(m=>`<article class="panel card"><button data-action="fiche" data-id="${html(m.id)}">${statutMateriel(m)}${vignette(m)}<strong>${html(m.nom)}</strong><small>${html(m.id)} · ${categories[m.categorie].nom}</small></button><footer><button class="link" data-action="fiche" data-id="${html(m.id)}">Voir la fiche</button>${actions(m)}</footer></article>`).join("")}</div>`);
 }
-function catalogue() {
-  return entete("Catalogue", "Consultez le matériel et sa disponibilité.",bouton("Ajouter un matériel","ajouter")) +
-    `<section class="panel"><div class="tools"><label class="search">${icone("search")}<input id="recherche" aria-label="Rechercher un matériel" placeholder="Rechercher un nom, une référence…" value="${html(filtre.recherche)}"></label>
-    <select id="categorie" aria-label="Catégorie"><option value="">Toutes les catégories</option>${optionsCategories()}</select>
-    <select id="statut" aria-label="Disponibilité"><option value="">Toutes les disponibilités</option><option value="dispo">Disponible</option><option value="prete">En prêt</option><option value="maintenance">En maintenance</option></select></div>
-    <div id="resultats">${listeCatalogue()}</div></section>`;
+function catalogue(){
+  return entete("Catalogue","Inventaire du matériel et disponibilité",bouton("Ajouter un matériel","ajouter"))+
+  `<div class="filters"><label class="search">${icone("search")}<input id="recherche" type="search" aria-label="Rechercher un matériel" placeholder="Nom, référence, catégorie…" value="${html(filtre.recherche)}"></label>
+  <select id="categorie" aria-label="Catégorie"><option value="">Toutes les catégories</option>${optionsCategories()}</select>
+  <select id="statut" aria-label="Statut"><option value="">Tous les statuts</option><option value="dispo">Disponible</option><option value="prete">En prêt</option><option value="maintenance">En maintenance</option></select>
+  <button class="clear" data-action="tous" aria-label="Effacer les filtres" title="Effacer les filtres">${icone("reset")}</button></div>
+  <div id="resultats">${listeCatalogue()}</div>`;
 }
+
 function pagePrets() {
   const modes = [["actifs","En cours"],["retards","En retard"],["historique","Historique des retours"]];
   const ps = parc.prets.filter(p => filtre.prets==="historique"?!p.actif:filtre.prets==="retards"?p.enRetard:p.actif);
@@ -132,7 +160,7 @@ function pagePrets() {
   const lignes = ps.map(p => {
     const m = parc.materiels.find(m=>m.id===p.materielId);
     const e = parc.employes.find(e=>e.id===p.employeId);
-    return `<tr><td>${celluleMateriel(m)}</td><td><strong>${html(e.nom)}</strong><small>${html(e.service)}</small></td><td>${dateLisible(p.debut)}</td><td>${dateLisible(p.retour||p.echeance)}</td><td>${statutPret(p)}</td><td class="actions">${bouton(p.actif?"Restituer":"Détails",p.actif?"retour":"detail","leger",p.actif?"reset":"list",p.id)}</td></tr>`;
+    return `<tr><td>${celluleMateriel(m)}</td><td><strong>${html(e.nom)}</strong><small>${html(e.service)}</small></td><td data-label="Départ">${dateLisible(p.debut)}</td><td data-label="${p.actif?"Échéance":"Retour"}">${dateLisible(p.retour||p.echeance)}</td><td>${statutPret(p)}</td><td class="actions">${bouton(p.actif?"Restituer":"Détails",p.actif?"retour":"detail","leger",p.actif?"reset":"list",p.id)}</td></tr>`;
   }).join("");
   return entete("Suivi des prêts","Retrouvez les emprunteurs, les échéances et les restitutions.",bouton("Nouveau prêt","preter"))+
   `<section class="panel"><div class="tabs">${modes.map(([id,t])=>`<button data-action="${id}" aria-pressed="${filtre.prets===id}">${t}</button>`).join("")}</div>
@@ -143,7 +171,12 @@ function afficher() {
   document.querySelectorAll("nav a").forEach(a=>{
     if (a.hash==="#"+vue) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
   });
-  page.innerHTML = vue==="accueil"?accueil():vue==="catalogue"?catalogue():pagePrets();
+  const actifs=parc.prets.filter(p=>p.actif);
+  document.querySelector(".today time").textContent=dateLisible(jour(),true);
+  document.querySelector(".bell").classList.toggle("alerte",actifs.some(p=>p.echeance<=jour()));
+  document.querySelector('[href="#prets"] .count').textContent=actifs.length||"";
+  document.querySelector('[href="#maintenance"] .count').textContent=parc.materiels.filter(m=>m.panneActive).length||"";
+  page.innerHTML = {accueil,catalogue,prets:pagePrets,maintenance,employes}[vue]();
   if (vue==="catalogue") {
     document.querySelector("#categorie").value=filtre.categorie;
     document.querySelector("#statut").value=filtre.statut;
@@ -157,6 +190,7 @@ function ouvrir(titre, corps, large = false) {
   dialogue.classList.toggle("fiche-dialog", large);
   document.querySelector("#dialog-content").innerHTML = `<div class="dialog-head"><h2 id="titre-dialogue">${titre}</h2><button type="button" class="x" aria-label="Fermer" data-action="fermer">${icone("close")}</button></div>${corps}`;
   if (!dialogue.open) dialogue.showModal();
+  dialogue.scrollTop=0;
 }
 function finForm(texte) {
   return `<p class="erreur" role="alert"></p><div class="form-actions"><button type="button" class="btn secondaire" data-action="fermer">Annuler</button><button class="btn principal" type="submit">${texte}</button></div></form>`;
@@ -210,7 +244,8 @@ function ficheMateriel(id) {
   const action = m.panneActive ? bouton("Remettre en service","reparer","principal","check",id) :
     actif ? bouton("Enregistrer le retour","retour","principal","reset",actif.id) :
     bouton("Prêter ce matériel","preter","principal","arrow",id);
-  ouvrir("Fiche matériel", `<div class="fiche-identite">${vignette(m)}<div><h3>${html(m.nom)}</h3><p class="mono">${html(m.id)} · ${categories[m.categorie].nom}</p></div>${statutMateriel(m)}</div>
+  ouvrir("Fiche matériel", `<div class="fiche-identite">${vignette(m)}<div><h3>${html(m.nom)}</h3><p class="mono">${html(m.id)} · ${categories[m.categorie].nom}</p>
+    ${produits[id]?`<p class="spec">${html(produits[id].detail)}</p><a class="source" href="${produits[id].source}" target="_blank" rel="noopener noreferrer">Fiche constructeur ↗</a>`:""}</div>${statutMateriel(m)}</div>
     ${m.panneActive ? `<section class="incident"><h3>Panne en cours</h3><p>${html(m.panneActive.description)}</p><small>Signalée le ${dateLisible(m.panneActive.date)}</small></section>` : ""}
     <dl class="fiche-infos"><dt>Emprunteur actuel</dt><dd>${e?html(e.nom)+" · "+html(e.service):"Aucun"}</dd>
     ${actif?`<dt>Retour prévu</dt><dd>${dateLisible(actif.echeance)} ${statutPret(actif)}</dd>`:""}
@@ -220,7 +255,46 @@ function ficheMateriel(id) {
     ${evenements.length?`<ol class="timeline">${evenements.map(ev=>`<li><time datetime="${ev.date}">${dateLisible(ev.date)}</time><strong>${ev.titre}</strong><p>${html(ev.texte)}</p></li>`).join("")}</ol>`:'<p class="vide">Aucun événement enregistré pour cet appareil.</p>'}</section>`, true);
 }
 
+function menu(ouvert) {
+  document.body.classList.toggle("open",ouvert);
+  document.querySelector(".mobile").setAttribute("aria-expanded",ouvert);
+}
+document.addEventListener("keydown",e=>{
+  if (e.key==="Escape") menu(false);
+  if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&!dialogue.open) {
+    e.preventDefault(); agir("cherche");
+  }
+});
+document.querySelector(".side").addEventListener("click",e=>{
+  const a=e.target.closest("a");
+  if(a) {
+    if(a.hash==="#prets") filtre.prets="actifs";
+    if(a.hash==="#catalogue") Object.assign(filtre,{recherche:"",categorie:"",statut:""});
+    if(a.hash===location.hash) afficher();
+    menu(false);
+  }
+  if(e.target.closest("#reset")) menu(false);
+});
 function agir(action,id) {
+  if (action==="menu") { menu(!document.body.classList.contains("open")); return; }
+  menu(false);
+  if (action==="aide") ouvrir("Guide d’utilisation",`<div class="guide"><h3>1. Identifier le matériel</h3><p>Ouvrez le catalogue et recherchez une référence comme VP-001. La fiche réunit les caractéristiques et l’historique du matériel.</p><h3>2. Enregistrer un prêt</h3><p>Choisissez un appareil disponible et un emprunteur, puis vérifiez l’échéance. La rubrique Prêts recense les retours attendus.</p><h3>3. Contrôler le retour</h3><p>Choisissez « Restituer ». Si vous signalez une panne, décrivez-la. Après vérification de l’appareil, confirmez sa remise en service dans Maintenance.</p><p class="aide">Les données de cette démonstration restent dans ce navigateur. Réinitialiser la démo efface les modifications locales.</p></div>`);
+  if (action==="employe") ouvrir("Ajouter un emprunteur",`<form data-type="employe"><label>Nom complet<input name="nom" required maxlength="80"></label><label>Service<input name="service" required maxlength="80"></label>${finForm("Enregistrer") }`);
+  if (action==="alertes") {
+    const dus=parc.prets.filter(p=>p.actif&&p.echeance<=jour()).sort((a,b)=>a.echeance.localeCompare(b.echeance));
+    ouvrir("Échéances à surveiller",dus.map(p=>`<div class="resume">${celluleMateriel(parc.materiels.find(m=>m.id===p.materielId))}<button class="link" data-action="detail" data-id="${p.id}">${statutPret(p)} ${icone("arrow")}</button></div>`).join("")||"<p>Aucun retour attendu aujourd’hui ni en retard.</p>");
+  }
+  if (action==="categorie"||action==="cherche") {
+    Object.assign(filtre,{recherche:"",categorie:id||"",statut:""});
+    aller("catalogue");
+    if (action==="cherche") requestAnimationFrame(()=>document.querySelector("#recherche")?.focus());
+  }
+  if (action==="grille"||action==="liste") {
+    vueListe=action==="liste";
+    document.querySelector("#resultats").innerHTML=listeCatalogue();
+  }
+
+
   if (action==="fermer") { dialogue.close(); return; }
   if (["actifs","retards","historique"].includes(action)) { filtre.prets=action; aller("prets"); return; }
   if (["tous","disponibles","maintenance"].includes(action)) {
@@ -236,9 +310,6 @@ function agir(action,id) {
   }
   if (action==="preter") nouveauPret(id);
   if (action==="detail" || action==="retour") details(id,action==="retour");
-  if (action==="voir-vedette") {
-    const p=parc.pretActif("VP-001"); if (p) details(p.id); else nouveauPret("VP-001");
-  }
   if (action==="ajouter") ouvrir("Ajouter un matériel",`<form data-type="materiel">
     <label>Nom du matériel<input name="nom" required maxlength="80" placeholder="Ex. Écran de réunion"></label>
     <label>Référence d’inventaire<input name="id" required minlength="2" maxlength="20" pattern="(?:[A-Za-z0-9]|-){2,20}" placeholder="Ex. EC-004"></label>
@@ -286,6 +357,7 @@ dialogue.addEventListener("submit",async ev=>{
     if (type==="retour") courant.restituer(data.id, data.etat, data.anomalie);
     if (type==="reparation") courant.remettreEnService(data.id);
     if (type==="materiel") courant.ajouterMateriel(data.id.trim().toUpperCase(),data.nom,data.categorie);
+    if (type==="employe") courant.ajouterEmploye(data.nom,data.service);
     courant.sauvegarder(); parc=courant;
   }
   try {
@@ -295,7 +367,7 @@ dialogue.addEventListener("submit",async ev=>{
     else if (type==="reset") { Object.assign(filtre,{recherche:"",categorie:"",statut:"",prets:"actifs"}); aller("accueil"); }
     else if (type==="reparation") { afficher(); ficheMateriel(data.id); }
     else { Object.assign(filtre,{recherche:"",categorie:"",statut:""}); afficher(); }
-    notifier({pret:"Prêt enregistré.",retour:data.etat==="panne"?"Retour enregistré. Le matériel est en maintenance.":"Retour enregistré. Le matériel est disponible.",reparation:"Matériel remis en service.",materiel:"Matériel ajouté.",reset:"Données de démonstration restaurées."}[type]);
+    notifier({employe:"Emprunteur ajouté.",pret:"Prêt enregistré.",retour:data.etat==="panne"?"Retour enregistré. Le matériel est en maintenance.":"Retour enregistré. Le matériel est disponible.",reparation:"Matériel remis en service.",materiel:"Matériel ajouté.",reset:"Données de démonstration restaurées."}[type]);
   } catch (err) {
     form.querySelector(".erreur").textContent=err.name==="QuotaExceededError"?"Stockage plein. La modification n’a pas été enregistrée.":err.message;
     submit.disabled=false;
@@ -310,6 +382,7 @@ window.addEventListener("hashchange",()=>{ if(dialogue.open) dialogue.close(); d
 window.addEventListener("storage",ev=>{if (!ev.key || ev.key==="parcpret.v1") demarrer();});
 document.querySelectorAll("[data-icon]").forEach(el=>el.innerHTML=icone(el.dataset.icon));
 demarrer();
+
 
 
 

@@ -101,14 +101,8 @@ class Parc {
     return employe.id;
   }
   static demonstration() {
-    const materiels = [
-      ["VP-001", "Vidéoprojecteur Atlas", "VP"], ["PC-001", "ThinkPad T14", "PC"],
-      ["EC-001", "Écran Dell 27″", "EC"], ["AC-001", "Casque Jabra Evolve", "AC"],
-      ["PC-002", "MacBook Air 13″", "PC"], ["PC-003", "Latitude 5440", "PC"],
-      ["VP-002", "Projecteur de réunion", "VP"], ["EC-002", "Écran LG 24″", "EC"],
-      ["PC-004", "EliteBook 840", "PC"], ["AC-002", "Station USB-C", "AC"],
-      ["AC-003", "Webcam de conférence", "AC"], ["EC-003", "Moniteur ProArt", "EC"]
-    ].map(row => new Materiel(...row));
+    const materiels = ["VP-001","PC-001","EC-001","AC-001","PC-002","PC-003","VP-002","EC-002","PC-004","AC-002","AC-003","EC-003"]
+      .map(id => new Materiel(id, produits[id].nom, id.slice(0,2)));
     const employes = [["E1", "Inès Laurent", "Design"], ["E2", "Adam Benali", "Commercial"],
       ["E3", "Nora Diallo", "Communication"], ["E4", "Hugo Martin", "Informatique"],
       ["E5", "Lina Moreau", "Ressources humaines"]].map(row => new Employe(...row));
@@ -129,7 +123,7 @@ class Parc {
       return parc;
     }
     const { materiels, employes, prets } = JSON.parse(brut);
-    return new Parc(materiels.map(m => new Materiel(m.id, m.nom, m.categorie, m.incidents)),
+    return new Parc(materiels.map(m => new Materiel(m.id, produits[m.id]?.nom ?? m.nom, m.categorie, m.incidents)),
       employes.map(e => new Employe(e.id, e.nom, e.service)),
       prets.map(p => new Pret(p.id, p.materielId, p.employeId, p.debut, p.echeance, p.retour, p.etatRetour, p.anomalie, p.creation, p.restitution)));
   }
